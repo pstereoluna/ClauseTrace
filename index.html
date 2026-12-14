@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClauseTrace · Deadline review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#162f32;font:15px/1.55 system-ui}header{background:#143638;color:white}nav,main{max-width:1180px;margin:auto;padding:22px 5%}nav,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}b{font-size:21px;letter-spacing:-.7px}nav span{color:#bcdfc6;font:12px monospace}h1{font:normal clamp(36px,5vw,58px)/1.1 Georgia;letter-spacing:-1.8px;margin:26px 0 10px}p{margin:5px 0 18px;color:#506669}section{display:grid;grid-template-columns:4fr 5fr;gap:22px;margin:30px 0}article{background:white;border:1px solid #d9ded7;border-radius:16px;padding:23px;min-width:0}h2{font-size:17px;margin:0}textarea{width:100%;min-height:300px;padding:15px;margin:16px 0;border:1px solid #cdd5ce;border-radius:8px;resize:vertical;font:16px/1.65 Georgia;color:inherit;background:#fafbf9}button,label{cursor:pointer;font:600 13px system-ui;border:none;background:#e8f0eb;color:#185049;padding:10px 14px;border-radius:8px}button:hover,label:hover{filter:brightness(.93)}button:disabled{opacity:.45;cursor:default}#go{background:#175c51;color:white;padding:13px 20px}small{color:#647778}#out{margin-top:15px;overflow-wrap:anywhere}.card{border-top:1px solid #dae1dc;padding:16px 0}.card p{font:17px/1.55 Georgia;color:#233c3d;margin:10px 0}.tag{display:inline-block;font:600 11px system-ui;text-transform:uppercase;letter-spacing:.07em;padding:4px 8px;border-radius:5px;background:#e1efeb;color:#155745}.flag{background:#ffedc2;color:#7a4801}.review{background:#fbe3da;color:#8d3925}.other{background:#edf0f2;color:#536065}mark{background:#fff0c0;color:inherit}#summary{margin:16px 0}.card strong{font-size:14px}footer{padding:5px 0 30px;color:#596967} @media(max-width:760px){section{grid-template-columns:1fr}textarea{min-height:180px}article{padding:16px}}
+</style>
+<header><nav><b>▤ &nbsp;ClauseTrace</b><span>● &nbsp;ON-DEVICE MODEL</span></nav></header>
+<main><h1>Trace each deadline.</h1><p>Check payment, renewal and termination windows against the original wording.</p>
+<section><article><div class="bar"><h2>Contract text</h2><button id="sample">Load example</button></div>
+<textarea id="text" aria-label="Contract clauses" placeholder="Paste one clause per line…"></textarea>
+<div class="bar"><label for="file" tabindex="0">Open .txt</label><input hidden id="file" type="file" accept=".txt,text/plain"><button id="go">Review clauses →</button></div>
+<p><small>Up to 24 lines · 1,800 characters each</small></p></article>
+<article><div class="bar"><h2>Findings</h2><button id="save" disabled>Export JSON ↓</button></div>
+<p id="summary" role="status">Run a review to see the supporting text.</p><div id="out"></div></article></section>
+<footer>Flags highlight automatic renewals and payment terms over 30 days. Check every source line before acting. This tool can miss terms.</footer></main>
+<script>
+const $=id=>document.getElementById(id), input=$('text'), out=$('out'), summary=$('summary')
+let results=[], version=0
+function reset(){version++;results=[];out.replaceChildren();$('save').disabled=true;summary.textContent='Ready for review.'}
+input.oninput=reset
+$('sample').onclick=async()=>{input.value=await (await fetch('/sample')).text();reset()}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>100000){summary.textContent='File is too large.';return}input.value=await f.text();reset()}
+document.querySelector('label').onkeydown=e=>{if(e.key==='Enter')$('file').click()}
+function add(parent,tag,text,cls=''){const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el}
+function draw(r,i){
+ const card=add(out,'div','','card'), bar=add(card,'div','','bar')
+ add(bar,'span',(i+1)+' · '+r.status,'tag '+r.status)
+ if(r.days)add(bar,'strong',({automaticRenewal:'Auto-renewal',payment:'Payment',termination:'Termination',optionalExtension:'Extension'})[r.topic]+' · '+r.days+' '+r.unit)
+ const p=add(card,'p','')
+ if(r.evidence){const j=r.source.indexOf(r.evidence);p.append(r.source.slice(0,j));add(p,'mark',r.evidence);p.append(r.source.slice(j+r.evidence.length))}
+ else p.textContent=r.source
+ add(card,'small',r.reason)
+}
+$('go').onclick=async()=>{
+ reset();const start=version;$('go').disabled=true;summary.textContent='Reading clauses on this Mac…'
+ try{
+ const res=await fetch('/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input.value)})
+ const data=await res.json();if(start!==version)return
+ if(!res.ok)throw Error(data)
+ results=data;results.forEach(draw);$('save').disabled=false
+ summary.textContent=results.length+' clauses · '+results.filter(r=>r.status==='flag').length+' flagged · '+results.filter(r=>r.status==='review').length+' need review'
+ }catch(e){if(start===version)summary.textContent=e.message}finally{$('go').disabled=false}
+}
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(results,null,2)],{type:'application/json'}));a.download='clausetrace-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+</script></html>

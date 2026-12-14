@@ -1,0 +1,33 @@
+# Recorded review · December 14, 2026
+
+The Apple Foundation Models API ran on an Apple Silicon Mac using greedy sampling. Each paragraph had its own session. [Inputs](cases.txt) and [responses](raw.jsonl) correspond by line. Lines 1–12 ran as a batch, then line 13 ran separately. No contract data from an employer or client was used.
+
+| Line | Clause | Model days | Decision |
+| ---: | --- | ---: | --- |
+| 1 | Invoice payment | 45 | Flag payment window |
+| 2 | Automatic renewal | 60 | Flag notice window |
+| 3 | Governing law | 0 | Other |
+| 4 | Invoice payment | 15 | Match, calendar days |
+| 5 | Termination | 14 | Match |
+| 6 | Mutual extension | 0 | Review, no deadline |
+| 7 | Prompt payment | 0 | Review, no deadline |
+| 8 | Negated automatic renewal | 0 | Review, model called it an optional extension |
+| 9 | Invoice receipt | 30 | Match |
+| 10 | Incomplete renewal clause | 0 | Review, missing notice period |
+| 11 | Payment and renewal | 30 | Review, model omitted second deadline |
+| 12 | Payment | 10 | Match, business days |
+| 13 | Extension option | 0 | Review, no deadline in excerpt |
+
+Six numeric proposals passed the checks, including two flags. Six clauses went to manual review and one was classified as other. These are outcomes on a small development set, not an accuracy estimate. Tests replay recorded outputs, so they check the validator independently of model updates.
+
+## Failure observed
+With the first prompt, the model invented a 30-day renewal on line 3. The [saved response](baseline.json) has no supporting words in the input. The revised prompt labels the input and explicitly permits abstention. Line 3 then returned Other. The validator separately rejects the original bad response. On line 11, even a genuine quote containing 30 could hide the second deadline. Counting all numeric day spans prevents publishing that partial answer.
+
+## Sources
+- Line 9 adapts the invoice language in a [public SEC exhibit](https://www.sec.gov/Archives/edgar/data/1910844/000167025422000540/document_13.pdf#page=4).
+- Line 10 is a deliberately truncated [software license exhibit](https://www.sec.gov/Archives/edgar/data/1114084/000095016803002041/dex1017.htm). The omitted text contains a notice period. The extractor should not guess it.
+- Line 13 is a fragment of [FAR 52.217-9](https://www.acquisition.gov/far/52.217-9). Only the supplied words are tested.
+- Other lines are synthetic fixtures. No full contract was evaluated.
+
+## Browser smoke test
+Loaded the three-line sample in the local UI and submitted it to the live model. The UI displayed a 45-day payment flag, a 60-day notice flag and Other for governing law. The export control became available.

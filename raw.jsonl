@@ -1,0 +1,13 @@
+{"topic": "payment", "days": 45, "evidence": "Invoices must be paid within 45 days after receipt."}
+{"topic": "automaticRenewal", "days": 60, "evidence": "60 days written notice before expiry"}
+{"topic": "other", "days": 0, "evidence": "This agreement is governed by California law."}
+{"topic": "payment", "days": 15, "evidence": "Payment is due within 15 calendar days of receiving the invoice."}
+{"topic": "termination", "days": 14, "evidence": "The customer may terminate the agreement with 14 days of written notice."}
+{   "topic": "optionalExtension",   "days": 0,   "evidence": "" }
+{"topic": "payment", "days": 0, "evidence": "All invoices are payable promptly."}
+{"topic": "optionalExtension", "days": 0, "evidence": "The agreement does not renew automatically."}
+{"topic": "payment", "days": 30, "evidence": "Payment is due within 30 days from the date of receipt of a properly rendered invoice."}
+{   "topic": "automaticRenewal",   "days": 0,   "evidence": "unless written notice is given by one party to the other" }
+{"topic": "payment", "days": 30, "evidence": "Payment is due in 30 days, but renewal requires 60 days of notice."}
+{"topic": "payment", "days": 10, "evidence": "The customer must pay within 10 business days of receipt."}
+{   "topic": "optionalExtension",   "days": 0,   "evidence": "" }

@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from audit import bank_csv, reconcile
 from documents import load_document, LIMIT
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -83,13 +84,17 @@ def review(text, infer=live):
 class Handler(BaseHTTPRequestHandler):
     def reply(self, code, body, kind='application/json'):
         self.send_response(code)
-        self.send_header('Content-Type', kind + '; charset=utf-8')
+        self.send_header('Content-Type', kind if 'spreadsheetml' in kind else kind + '; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == '/':
+        if self.path in ('/', '/audit', '/audit.js', '/demo.json', '/payments.csv'):
+            file, kind = {'/audit.js': ('audit.js','text/javascript'), '/demo.json': ('demo.json','application/json'),
+                          '/payments.csv': ('payments.csv','text/csv')}.get(self.path, ('audit.html','text/html'))
+            self.reply(200, (ROOT / file).read_bytes(), kind)
+        elif self.path == '/clauses':
             self.reply(200, (ROOT / 'index.html').read_bytes(), 'text/html')
         elif self.path == '/sample':
             self.reply(200, (ROOT / 'example.txt').read_bytes(), 'text/plain')
@@ -100,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
         host = '127.0.0.1:8765'
         upload = self.path.startswith('/import/')
         mime = 'application/octet-stream' if upload else 'application/json'
-        if ((not upload and self.path != '/review') or self.headers.get('Host') != host
+        if ((not upload and self.path not in ('/review','/audit','/workpaper')) or self.headers.get('Host') != host
                 or self.headers.get('Origin') != 'http://' + host
                 or self.headers.get('Content-Type') != mime):
             return self.send_error(403)
@@ -109,15 +114,24 @@ class Handler(BaseHTTPRequestHandler):
             if upload:
                 if not 0 < size <= LIMIT:
                     raise ValueError('Choose a nonempty document up to 20 MB.')
-                pages = load_document(self.rfile.read(size), self.path[8:])
+                raw = self.rfile.read(size)
+                pages = bank_csv(raw) if self.path == '/import/csv' else load_document(raw, self.path[8:])
                 return self.reply(200, json.dumps(pages).encode())
-            if not 0 < size <= 200000:
+            if not 0 < size <= (200000 if self.path == '/review' else 4000000):
                 raise ValueError('Upload a smaller file.')
             data = json.loads(self.rfile.read(size))
+            if self.path == '/audit':
+                return self.reply(200, json.dumps(reconcile(data)).encode())
+            if self.path == '/workpaper':
+                try:
+                    from workbook import workbook
+                except ImportError:
+                    raise ValueError('Install openpyxl to enable Excel export.')
+                return self.reply(200, workbook(data), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
             if not isinstance(data, str):
                 raise ValueError('Expected plain text.')
             self.reply(200, json.dumps(review(data)).encode())
-        except ValueError as exc:
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
             self.reply(400, json.dumps(str(exc)).encode())
         except (OSError, subprocess.SubprocessError):
             self.reply(503, b'"Check both Swift binaries and Apple Intelligence, or try fewer pages."')

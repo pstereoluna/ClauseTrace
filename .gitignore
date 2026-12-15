@@ -4,3 +4,6 @@ __pycache__/
 *.local.*
 clausetrace-export*.json
 importer
+
+.venv/
+*.xlsx

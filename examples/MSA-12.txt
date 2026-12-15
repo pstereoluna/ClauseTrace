@@ -1,0 +1,4 @@
+Vendor: ABC Inc.
+Contract amount: USD 100,000.00
+Service period: 2026-01-01 to 2026-12-31
+Payment due within 30 calendar days of the invoice date.

@@ -34,3 +34,8 @@ Loaded the three-line sample in the local UI and submitted it to the live model.
 
 ## Import checks
 A synthetic two-page PDF was sent through the local import and review endpoints. PDFKit read a 45-day invoice term on page 1. Page 2 consisted of a raster image with a 14-day termination notice split across two lines. Vision recognized both lines and the importer joined them before inference. The local model and validator returned a payment flag (45) and a termination match (14). Standalone PNG recognition also returned the 14-day clause. These clean fixtures do not establish accuracy on degraded scans.
+
+## Audit case
+A synthetic contract, invoice and two payment rows were imported through the local HTTP endpoints. Four checks matched and three exceptions were raised. The $100,000 contract was billed at $105,000, the service year was 2027 instead of 2026, and the final transfer was 15 days after January 31. The two transfers ($60,000 and $45,000) fully settled the invoice. An independent Foundation Models call identified a 30-calendar-day payment term. The Excel workpaper was reopened to verify six tabs and an internal evidence hyperlink.
+
+In the browser, the billed amount led back to the invoice line and a follow-up was recorded. The test suite includes duplicate references, missing and partial payments, cent-level discrepancies, unsupported date bases, multiple invoices and stale dispositions. All inputs were synthetic.

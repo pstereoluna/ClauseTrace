@@ -1,0 +1,6 @@
+[
+  ["contract", "MSA-12.txt", "Vendor: ABC Inc.\nContract amount: USD 100,000.00\nService period: 2026-01-01 to 2026-12-31\nPayment due within 30 calendar days of the invoice date."],
+  ["invoice", "INV-102.txt", "Invoice ID: INV-102\nVendor: ABC Inc.\nInvoice date: 2026-01-01\nTotal: $105,000.00\nService period: 2027-01-01 to 2027-12-31"],
+  ["payment", "Transfer-1.txt", "Payment ID: TX-001\nPayee: ABC Inc.\nInvoice ID: INV-102\nPayment date: 2026-01-15\nAmount: $60,000.00"],
+  ["payment", "Transfer-2.txt", "Payment ID: TX-002\nPayee: ABC Inc.\nInvoice ID: INV-102\nPayment date: 2026-02-15\nAmount: $45,000.00"]
+]

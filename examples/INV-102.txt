@@ -1,0 +1,5 @@
+Invoice ID: INV-102
+Vendor: ABC Inc.
+Invoice date: 2026-01-01
+Total: $105,000.00
+Service period: 2027-01-01 to 2027-12-31

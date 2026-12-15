@@ -1,0 +1,3 @@
+Payment ID,Invoice ID,Payee,Amount,Payment date
+TX-001,INV-102,ABC Inc.,60000.00,2026-01-15
+TX-002,INV-102,ABC Inc.,45000.00,2026-02-15

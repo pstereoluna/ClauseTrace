@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClauseTrace · Audit workspace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ee;color:#193a39;font:14px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}nav{background:#123c3a;color:white}main,.rail{max-width:1420px;margin:auto;padding:0 4%}.rail,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.rail{height:68px}.rail b{font-size:21px;letter-spacing:-.8px}.rail a{color:#cbdfd4;text-decoration:none}h1{font:normal clamp(32px,4vw,52px)/1.08 Georgia;letter-spacing:-1.6px;margin:30px 0 10px}h2,h3{margin:0 0 10px}h2{font-size:18px}h3{font-size:15px}p{color:#57706e;margin:6px 0 15px}small,.small{color:#526f69;font-size:12px}button,select,input,textarea{font:inherit;color:inherit;border-radius:8px;border:1px solid #cfdbd3;background:white;padding:9px 12px;max-width:100%}button{font-weight:600;cursor:pointer}button:hover,.active{background:#e6f0ea;border-color:#7cac99}.primary{background:#126052;border-color:#126052;color:white}.primary:hover{background:#174d42}button:disabled{cursor:default;opacity:.5}article,aside,.stats{border:1px solid #d8e1d9;border-radius:15px;background:white;padding:20px;min-width:0}.layout{display:grid;grid-template-columns:minmax(290px,1fr) minmax(0,2.1fr);gap:18px;margin-bottom:16px}.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:16px 4px;margin:12px 0 20px}.stats div{padding:0 9%;border-right:1px solid #dde4de}.stats div:last-child{border:none}.stats b{display:block;font:32px Georgia}.stats div:nth-child(3){color:#ad4723}#notice{min-height:22px;color:#905120;margin-top:12px}.upload{display:grid;gap:8px;margin:12px 0}.upload button{text-align:left;border-style:dashed;background:#f7faf7}.upload button:hover{border-color:#167457}.doc{display:flex;gap:4px;margin:6px 0}.doc button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}.doc button{padding:7px;font-size:12px}#list{max-height:245px;overflow:auto}summary{cursor:pointer;font-weight:600;margin:10px 0}a{color:#166152}textarea{width:100%;resize:vertical;font:14px/1.55 ui-monospace,monospace;margin:8px 0}#editor{border-top:1px solid #dae4dc;margin-top:14px;padding-top:12px}#panel{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:13px 7px;border-bottom:1px solid #e7eae4;vertical-align:top;overflow-wrap:anywhere}th{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#627b71}td small{display:block;max-width:210px}td button{padding:5px 9px;font-size:12px}.pill{display:inline-block;padding:3px 8px;font-weight:600;border-radius:6px;color:#17634c;background:#dcf2e7;font-size:12px}.Exception{background:#fce3d8;color:#a33e1b}.Review{background:#fff1cf;color:#835313}#details{margin-top:18px;border-radius:12px;background:#f3f7f3;padding:15px;overflow-wrap:anywhere}.quote{border-left:3px solid #659e87;padding:4px 10px;margin:10px 0;background:white}.quote button{border:0;text-align:left;padding:4px;font-weight:400;width:100%}#blank{margin:40px auto;text-align:center;max-width:390px;padding:28px 0}#blank strong{font:26px Georgia}#airesult{white-space:pre-line;margin-top:10px}.log{padding:8px;border-bottom:1px solid #ccd9d3;overflow-wrap:anywhere}footer{margin-bottom:30px}.toolbar{display:flex;gap:7px;flex-wrap:wrap}#page{width:100%}#list:empty,#details:empty{display:none} #details input{min-width:0} @media(max-width:890px){.layout{grid-template-columns:1fr}.stats div{padding:0 8px}.stats small{font-size:11px}.stats b{font-size:24px}.rail{height:auto;padding-top:12px;padding-bottom:12px}article,aside{padding:14px}table{min-width:560px}}
+</style>
+<nav><div class="rail"><b>▤ &nbsp;ClauseTrace</b><a href="/clauses" target="_blank">Clause review ↗</a><span>● &nbsp;On this Mac</span></div></nav>
+<main>
+<div class="row"><div><h1>Audit workspace</h1><p>Trace billed amounts, service periods and settlement dates to the supporting records.</p></div>
+<div class="toolbar"><button id="demo">Load sample</button><button id="save" class="primary" disabled>Export Excel ↓</button></div></div>
+<div class="stats" id="stats"></div>
+<div class="layout"><aside>
+<div class="row"><h2>Source documents</h2><button id="reset">Clear</button></div>
+<small>One USD contract per case. Upload invoices and payments in batches.</small>
+<div class="upload"><button data-role="contract">＋ Contract</button><button data-role="invoice">＋ Invoices</button><button data-role="payment">＋ Payments or CSV</button></div>
+<input id="files" type="file" hidden>
+<div id="list"></div>
+<div id="editor" hidden>
+<h3 id="name" style="overflow-wrap:anywhere"></h3><select id="page" aria-label="Source page"></select>
+<textarea rows="7" id="text" aria-label="Reviewed source"></textarea>
+<small id="edited"></small>
+<details><summary>Original extraction</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="raw"></pre></details>
+</div>
+<details><summary>Supported fields &amp; files</summary>
+<p>PDF, JPEG, PNG, HEIC, DOCX and TXT. Use one record per file or a <a href="/payments.csv" download>payment CSV</a>. Review the OCR before comparing. Type corrected labels in the editor, one per line. Label edits are separate from the original extraction.</p>
+<p>Contract: Vendor, Contract amount, Service period, Payment terms: Net 30.<br>Invoice: Invoice ID, Vendor, Invoice date, Total, Service period.<br>Payment: Payment ID, Payee, Invoice ID, Payment date, Amount.</p>
+<small>Use a colon after each label. Dates use YYYY-MM-DD. Separate two dates with “ to ”. Use positive USD amounts.</small></details>
+<div class="toolbar"><button id="run" class="primary">Reconcile →</button><button id="ai">AI term check</button></div>
+<div id="airesult" class="small"></div>
+</aside><article>
+<div class="row"><h2>Reconciliation</h2><select id="filter" aria-label="Filter checks"><option>All checks</option><option>Exceptions &amp; gaps</option><option>Unreviewed</option><option>Reviewed</option></select></div>
+<div id="notice" role="status"></div>
+<div id="blank"><strong>Start with the evidence</strong><p>Import a contract, invoice and payment record, or try a sample with two transfers and a late settlement.</p><button id="try">Explore sample →</button></div>
+<div id="panel"></div><div id="details"></div>
+<details><summary id="logtitle">Review history</summary><div id="log"></div></details>
+</article></div>
+<footer><small>Calendar days from invoice date only. Billed totals assume complete billing. Review all source files independently. Changes stay in this tab until you export. Clearing or reloading discards them.</small></footer>
+</main><script src="/audit.js"></script></html>

@@ -7,39 +7,80 @@
 <header><nav><b>▤ &nbsp;ClauseTrace</b><span>● &nbsp;ON-DEVICE MODEL</span></nav></header>
 <main><h1>Trace each deadline.</h1><p>Check payment, renewal and termination windows against the original wording.</p>
 <section><article><div class="bar"><h2>Contract text</h2><button id="sample">Load example</button></div>
+<div class="bar" style="margin-top:16px"><select id="pages" aria-label="Source page" style="max-width:100%;padding:7px;border-radius:6px"></select><small id="method"></small></div>
+<small id="info"></small>
 <textarea id="text" aria-label="Contract clauses" placeholder="Paste one clause per line…"></textarea>
-<div class="bar"><label for="file" tabindex="0">Open .txt</label><input hidden id="file" type="file" accept=".txt,text/plain"><button id="go">Review clauses →</button></div>
-<p><small>Up to 24 lines · 1,800 characters each</small></p></article>
+<div class="bar"><label for="file" tabindex="0">Upload contract</label><input hidden id="file" type="file" accept=".txt,.docx,.pdf,.png,.jpg,.jpeg,.heic"><button id="go">Review all →</button></div>
+<p><small>PDF, DOCX, TXT, PNG, JPEG or HEIC · 20 MB<br>Check OCR numbers before review. One clause per line.</small></p></article>
 <article><div class="bar"><h2>Findings</h2><button id="save" disabled>Export JSON ↓</button></div>
 <p id="summary" role="status">Run a review to see the supporting text.</p><div id="out"></div></article></section>
 <footer>Flags highlight automatic renewals and payment terms over 30 days. Check every source line before acting. This tool can miss terms.</footer></main>
 <script>
 const $=id=>document.getElementById(id), input=$('text'), out=$('out'), summary=$('summary')
-let results=[], version=0
-function reset(){version++;results=[];out.replaceChildren();$('save').disabled=true;summary.textContent='Ready for review.'}
-input.oninput=reset
-$('sample').onclick=async()=>{input.value=await (await fetch('/sample')).text();reset()}
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>100000){summary.textContent='File is too large.';return}input.value=await f.text();reset()}
+let results=[], pages=[], pos=0
+function showPage(){
+ input.value=pages[pos].text
+ $('pages').value=pos
+ $('method').textContent=pages[pos].method+(input.value!==pages[pos].initial?' · edited':'')
+}
+function load(rows,name){
+ reset();pages=rows;pos=0;$('pages').replaceChildren()
+ rows.forEach((r,i)=>{r.initial=r.text;$('pages').add(new Option(r.page?'Page '+r.page+' · '+r.method:'Document',i))})
+ const warning=rows.filter(r=>r.page && (!r.text.trim()||r.method==='Check page')).map(r=>r.page)
+ $('info').textContent=name+(warning.length?' · Check unreadable pages '+warning.join(', '):'')
+ showPage()
+}
+$('pages').onchange=e=>{pos=Number(e.target.value);showPage()}
+function busy(state){for(const id of ['file','go','sample','text'])$(id).disabled=state}
+
+function reset(){results=[];out.replaceChildren();$('save').disabled=true;summary.textContent='Ready for review.'}
+input.oninput=()=>{reset();const r=pages[pos];r.text=input.value;$('method').textContent=r.method+(r.text!==r.initial?' · edited':'')}
+load([{page:null,method:'Pasted',text:'',original:''}],'')
+$('sample').onclick=async()=>{const t=await (await fetch('/sample')).text();load([{page:null,method:'TXT',text:t,original:t}],'Example')}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ e.target.value=''
+ if(f.size>20971520){summary.textContent='File exceeds 20 MB.';return}
+ busy(true);reset();summary.textContent='Reading locally · Scanned pages may take a moment…'
+ try{
+ const res=await fetch('/import/'+encodeURIComponent(f.name.split('.').pop().toLowerCase()),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f})
+ const data=await res.json();if(!res.ok)throw Error(data)
+ load(data,f.name)
+ summary.textContent='Check the text, then review all pages.'
+ }catch(err){summary.textContent='Import failed. Previous text retained. '+err.message}finally{busy(false)}
+}
 document.querySelector('label').onkeydown=e=>{if(e.key==='Enter')$('file').click()}
 function add(parent,tag,text,cls=''){const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el}
 function draw(r,i){
  const card=add(out,'div','','card'), bar=add(card,'div','','bar')
- add(bar,'span',(i+1)+' · '+r.status,'tag '+r.status)
+ add(bar,'span',(r.page?'p. '+r.page+' · ':'')+(i+1)+' · '+r.status,'tag '+r.status)
  if(r.days)add(bar,'strong',({automaticRenewal:'Auto-renewal',payment:'Payment',termination:'Termination',optionalExtension:'Extension'})[r.topic]+' · '+r.days+' '+r.unit)
  const p=add(card,'p','')
  if(r.evidence){const j=r.source.indexOf(r.evidence);p.append(r.source.slice(0,j));add(p,'mark',r.evidence);p.append(r.source.slice(j+r.evidence.length))}
  else p.textContent=r.source
- add(card,'small',r.reason)
+ add(card,'small',r.method+(r.edited?' · edited':'')+' · '+r.reason)
 }
 $('go').onclick=async()=>{
- reset();const start=version;$('go').disabled=true;summary.textContent='Reading clauses on this Mac…'
+ reset();busy(true)
  try{
- const res=await fetch('/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input.value)})
- const data=await res.json();if(start!==version)return
- if(!res.ok)throw Error(data)
- results=data;results.forEach(draw);$('save').disabled=false
+ const queue=[]
+ pages.forEach((r,i)=>{
+ const lines=r.text.split(/\r\n|[\r\n\u2028\u2029]/).map(s=>s.trim()).filter(Boolean)
+ if(!lines.length)throw Error('No text on page '+(i+1)+'. Check the original and enter text before proceeding.')
+ if(lines.some(l=>l.length>1800))throw Error('Split the long clause on page '+(i+1)+' into shorter lines.')
+ lines.forEach(line=>queue.push({line,page:r.page,method:r.method,edited:r.text!==r.initial}))
+ })
+ for(let i=0;i<queue.length;i+=8){
+ const part=queue.slice(i,i+8)
+ summary.textContent='Checking clauses '+(i+1)+'–'+(i+part.length)+' of '+queue.length+'…'
+ const res=await fetch('/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(part.map(x=>x.line).join('\n'))})
+ const data=await res.json();if(!res.ok)throw Error(data)
+ if(data.length!==part.length)throw Error('Clause count changed. Check line breaks.')
+ data.forEach((row,k)=>{const {page,method,edited}=part[k];const item={...row,page,method,edited};draw(item,results.length);results.push(item)})
+ }
+ $('save').disabled=false
  summary.textContent=results.length+' clauses · '+results.filter(r=>r.status==='flag').length+' flagged · '+results.filter(r=>r.status==='review').length+' need review'
- }catch(e){if(start===version)summary.textContent=e.message}finally{$('go').disabled=false}
+ }catch(e){summary.textContent='Incomplete review. '+e.message}finally{busy(false)}
 }
-$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(results,null,2)],{type:'application/json'}));a.download='clausetrace-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({pages,findings:results},null,2)],{type:'application/json'}));a.download='clausetrace-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 </script></html>

@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from documents import load_document, LIMIT
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 ROOT = Path(__file__).resolve().parent
@@ -97,13 +98,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         host = '127.0.0.1:8765'
-        if (self.path != '/review' or self.headers.get('Host') != host
+        upload = self.path.startswith('/import/')
+        mime = 'application/octet-stream' if upload else 'application/json'
+        if ((not upload and self.path != '/review') or self.headers.get('Host') != host
                 or self.headers.get('Origin') != 'http://' + host
-                or self.headers.get('Content-Type') != 'application/json'):
+                or self.headers.get('Content-Type') != mime):
             return self.send_error(403)
         try:
             size = int(self.headers.get('Content-Length', '0'))
-            if not 0 < size <= 100000:
+            if upload:
+                if not 0 < size <= LIMIT:
+                    raise ValueError('Choose a nonempty document up to 20 MB.')
+                pages = load_document(self.rfile.read(size), self.path[8:])
+                return self.reply(200, json.dumps(pages).encode())
+            if not 0 < size <= 200000:
                 raise ValueError('Upload a smaller file.')
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, str):
@@ -112,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as exc:
             self.reply(400, json.dumps(str(exc)).encode())
         except (OSError, subprocess.SubprocessError):
-            self.reply(503, b'"Build extract and check Apple Intelligence availability."')
+            self.reply(503, b'"Check both Swift binaries and Apple Intelligence, or try fewer pages."')
 
 
 if __name__ == '__main__':

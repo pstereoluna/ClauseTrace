@@ -31,3 +31,6 @@ With the first prompt, the model invented a 30-day renewal on line 3. The [saved
 
 ## Browser smoke test
 Loaded the three-line sample in the local UI and submitted it to the live model. The UI displayed a 45-day payment flag, a 60-day notice flag and Other for governing law. The export control became available.
+
+## Import checks
+A synthetic two-page PDF was sent through the local import and review endpoints. PDFKit read a 45-day invoice term on page 1. Page 2 consisted of a raster image with a 14-day termination notice split across two lines. Vision recognized both lines and the importer joined them before inference. The local model and validator returned a payment flag (45) and a termination match (14). Standalone PNG recognition also returned the 14-day clause. These clean fixtures do not establish accuracy on degraded scans.
